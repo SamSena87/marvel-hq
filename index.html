@@ -1,1 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acervo Marvel - Leitor de HQs</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #0d0f12;
+      color: #f1f5f9;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: #14171c;
+      border-bottom: 1px solid #262b33;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { font-weight: 700; font-size: 1rem; letter-spacing: 0.02em; color: #e62429; }
+    .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    select, button {
+      background: #1e232a;
+      color: #f1f5f9;
+      border: 1px solid #323945;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: #2c333e; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      gap: 16px;
+    }
+    .page-wrapper {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      justify-content: center;
+    }
+    .page-wrapper img {
+      max-width: 100%;
+      max-height: calc(100vh - 150px);
+      height: auto;
+      border-radius: 4px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+      user-select: none;
+    }
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: #14171c;
+      border: 1px solid #262b33;
+      padding: 8px 16px;
+      border-radius: 999px;
+      position: sticky;
+      bottom: 16px;
+    }
+    .counter { font-size: 0.875rem; color: #94a3b8; min-width: 70px; text-align: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">MARVEL ACERVO</div>
+    <div class="controls">
+      <select id="edicaoSelect"></select>
+      <button id="modoBtn" title="Alternar entre página única e leitura contínua">Modo: Página</button>
+    </div>
+  </header>
 
+  <main id="viewer">
+    <div class="page-wrapper" id="singleView">
+      <img id="comicPage" src="" alt="Página da HQ" />
+    </div>
+    <div id="scrollView" style="display:none; width:100%; max-width:960px; flex-direction:column; gap:12px;"></div>
+
+    <div class="nav-bar" id="navBar">
+      <button id="prevBtn">◀ Anterior</button>
+      <span class="counter" id="pageCounter">0 / 0</span>
+      <button id="nextBtn">Próxima ▶</button>
+    </div>
+  </main>
+
+  <script>
+    let edicoes = [];
+    let currentEdicao = null;
+    let currentPage = 0;
+    let scrollMode = false;
+
+    const edicaoSelect = document.getElementById('edicaoSelect');
+    const comicPage = document.getElementById('comicPage');
+    const pageCounter = document.getElementById('pageCounter');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const modoBtn = document.getElementById('modoBtn');
+    const singleView = document.getElementById('singleView');
+    const scrollView = document.getElementById('scrollView');
+    const navBar = document.getElementById('navBar');
+
+    fetch('catalogo.json')
+      .then(r => r.json())
+      .then(data => {
+        data.sagas.forEach(saga => {
+          saga.edicoes.sort((a, b) => a.ordem - b.ordem).forEach(ed => {
+            edicoes.push({ ...ed, sagaTitulo: saga.titulo });
+          });
+        });
+        edicoes.forEach((ed, idx) => {
+          const opt = document.createElement('option');
+          opt.value = idx;
+          opt.textContent = `${ed.ordem}. ${ed.titulo}`;
+          edicaoSelect.appendChild(opt);
+        });
+        carregarEdicao(0);
+      });
+
+    function carregarEdicao(idx) {
+      currentEdicao = edicoes[idx];
+      currentPage = 0;
+      const saved = localStorage.getItem(`hq_prog_${currentEdicao.id}`);
+      if (saved && Number(saved) < currentEdicao.paginas.length) {
+        currentPage = Number(saved);
+      }
+      render();
+    }
+
+    function render() {
+      if (!currentEdicao) return;
+      if (scrollMode) {
+        singleView.style.display = 'none';
+        navBar.style.display = 'none';
+        scrollView.style.display = 'flex';
+        scrollView.innerHTML = currentEdicao.paginas.map(p =>
+          `<img src="${currentEdicao.pasta}/${p}" style="width:100%; border-radius:4px;" loading="lazy">`
+        ).join('');
+      } else {
+        scrollView.style.display = 'none';
+        singleView.style.display = 'flex';
+        navBar.style.display = 'flex';
+        const file = currentEdicao.paginas[currentPage];
+        comicPage.src = `${currentEdicao.pasta}/${file}`;
+        pageCounter.textContent = `${currentPage + 1} / ${currentEdicao.paginas.length}`;
+        prevBtn.disabled = currentPage === 0;
+        nextBtn.disabled = currentPage === currentEdicao.paginas.length - 1;
+        localStorage.setItem(`hq_prog_${currentEdicao.id}`, currentPage);
+      }
+    }
+
+    prevBtn.onclick = () => { if (currentPage > 0) { currentPage--; render(); window.scrollTo(0, 0); } };
+    nextBtn.onclick = () => { if (currentPage < currentEdicao.paginas.length - 1) { currentPage++; render(); window.scrollTo(0, 0); } };
+    edicaoSelect.onchange = (e) => carregarEdicao(Number(e.target.value));
+    modoBtn.onclick = () => {
+      scrollMode = !scrollMode;
+      modoBtn.textContent = scrollMode ? 'Modo: Contínuo' : 'Modo: Página';
+      render();
+    };
+
+    document.addEventListener('keydown', (e) => {
+      if (scrollMode) return;
+      if (e.key === 'ArrowRight') nextBtn.click();
+      if (e.key === 'ArrowLeft') prevBtn.click();
+    });
+  </script>
+</body>
+</html>
