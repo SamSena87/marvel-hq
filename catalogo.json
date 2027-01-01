@@ -1,1 +1,31 @@
-
+{
+  "acervo": "Marvel Comics - Cronologia",
+  "sagas": [
+    {
+      "id": "guerras-secretas-2015",
+      "titulo": "Guerras Secretas (2015)",
+      "edicoes": [
+        {
+          "id": "00-fcbd",
+          "ordem": 1,
+          "titulo": "FCBD: Guerras Secretas #0",
+          "autores": "Jonathan Hickman • Paul Renaud",
+          "pasta": "hqs/guerras-secretas-2015/00-fcbd",
+          "paginas": [
+            "000.jpg",
+            "000a.jpg",
+            "001.jpg",
+            "002.jpg",
+            "003.jpg",
+            "004.jpg",
+            "005.jpg",
+            "006.jpg",
+            "007.jpg",
+            "008.jpg",
+            "009.jpg"
+          ]
+        }
+      ]
+    }
+  ]
+}
